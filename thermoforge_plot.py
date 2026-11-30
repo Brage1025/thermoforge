@@ -23,7 +23,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.animation import FuncAnimation, PillowWriter
+
 
 
 def read_temperature_csv(path: Path) -> tuple[np.ndarray, np.ndarray]:
@@ -128,133 +128,11 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Physical plot bounds; defaults to grid indices",
     )
-    parser.add_argument(
-        "--animate",
-        action="store_true",
-        help="Create an animated GIF from temperature snapshots",
-    )
-    parser.add_argument(
-        "--animation-output",
-        type=Path,
-        default=Path("output/temperature_evolution.gif"),
-        help="Output GIF path",
-    )
-    parser.add_argument(
-        "--fps",
-        type=int,
-        default=8,
-        help="Animation frames per second (default: 8)",
-    )
     return parser.parse_args()
-
-def create_animation(
-    input_dir: Path,
-    output_path: Path,
-    fps: int,
-    cmap: str,
-) -> int:
-    """Create a GIF from the temperature snapshots in input_dir."""
-    snapshot_paths = sorted(input_dir.glob("temperature_*.csv"))
-
-    if len(snapshot_paths) < 2:
-        raise ValueError(
-            f"Need at least two temperature snapshots in {input_dir}. "
-            "Run the C solver first."
-        )
-
-    snapshots = []
-    for path in snapshot_paths:
-        temperature, x_coordinates = read_temperature_csv(path)
-        snapshots.append((path, temperature, x_coordinates))
-
-    expected_shape = snapshots[0][1].shape
-    if any(data.shape != expected_shape for _, data, _ in snapshots):
-        raise ValueError("Snapshot files have inconsistent grid dimensions.")
-
-    if fps <= 0:
-        raise ValueError("--fps must be positive.")
-
-    all_min = min(float(np.min(data)) for _, data, _ in snapshots)
-    all_max = max(float(np.max(data)) for _, data, _ in snapshots)
-
-    x_coordinates = snapshots[0][2]
-    extent = (
-        x_coordinates[0],
-        x_coordinates[-1],
-        x_coordinates[0],
-        x_coordinates[-1],
-    )
-
-    fig, ax = plt.subplots(figsize=(8, 6.5), constrained_layout=True)
-
-    image = ax.imshow(
-        snapshots[0][1],
-        origin="lower",
-        extent=extent,
-        cmap=cmap,
-        interpolation="nearest",
-        aspect="equal",
-        vmin=all_min,
-        vmax=all_max,
-    )
-
-    colorbar = fig.colorbar(image, ax=ax, pad=0.025, shrink=0.92)
-    colorbar.set_label("Temperature")
-    ax.set_xlabel("x position")
-    ax.set_ylabel("y position")
-
-    title = ax.set_title("ThermoForge — Temperature Evolution", weight="bold")
-    frame_text = ax.text(
-        0.02, 0.02, "",
-        transform=ax.transAxes,
-        color="white",
-        bbox={
-            "boxstyle": "round,pad=0.35",
-            "facecolor": "black",
-            "alpha": 0.55,
-            "edgecolor": "none",
-        },
-    )
-
-    def update(frame_index: int):
-        path, temperature, _ = snapshots[frame_index]
-        step = int(path.stem.rsplit("_", 1)[-1])
-
-        image.set_data(temperature)
-        frame_text.set_text(f"Step: {step}")
-        return image, title, frame_text
-
-    animation = FuncAnimation(
-        fig,
-        update,
-        frames=len(snapshots),
-        interval=1000 / fps,
-        blit=False,
-    )
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    animation.save(output_path, writer=PillowWriter(fps=fps))
-    plt.close(fig)
-
-    print(f"Snapshots: {len(snapshots)}")
-    print(f"Saved animation: {output_path}")
-    return 0
 
 
 def main() -> int:
     args = parse_args()
-
-    if args.animate:
-        try:
-            return create_animation(
-                input_dir=args.input.parent,
-                output_path=args.animation_output,
-                fps=args.fps,
-                cmap=args.cmap,
-            )
-        except (OSError, ValueError) as exc:
-            print(f"Error: {exc}", file=sys.stderr)
-            return 1
 
     try:
         temperature, x_coordinates = read_temperature_csv(args.input)
