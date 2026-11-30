@@ -194,6 +194,12 @@ int solver_run(
         return -1;
     }
 
+    /* Save the initial temperature field as frame zero */
+    if (output_write_field(grid, cfg->output_dir, 0) != 0)
+    {
+        return -1;
+    }
+
     /* Main simulation loop */
     while (time < cfg->final_time)
     {
@@ -215,13 +221,18 @@ int solver_run(
         time += step_dt;
         step++;
 
-        /* Periodically record diagnostics */
+        /* Periodically record diagnostics and temperature snapshots */
         if (step % cfg->steps_per_snapshot == 0 ||
             time >= cfg->final_time)
         {
             diag = diagnostics_compute(grid);
 
             if (write_history_row(history, time, &diag) != 0)
+            {
+                return -1;
+            }
+
+            if (output_write_field(grid, cfg->output_dir, step) != 0)
             {
                 return -1;
             }
