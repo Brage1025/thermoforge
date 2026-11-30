@@ -1,6 +1,6 @@
 # ThermoForge Desktop App — first GUI prototype
 
-This adds a Tkinter desktop interface while keeping the existing C solver and CSV format.
+This adds a Tkinter desktop interface while keeping the existing C solver and CSV format. Still being worked on
 
 ## Requirements
 
