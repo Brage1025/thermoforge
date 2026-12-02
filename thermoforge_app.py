@@ -20,7 +20,10 @@ import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.animation import FuncAnimation, PillowWriter
 
-ROOT = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    ROOT = Path(sys.executable).resolve().parent
+else:
+    ROOT = Path(__file__).resolve().parent
 
 
 def read_field(path: Path):
@@ -127,14 +130,37 @@ class ThermoForgeApp(tk.Tk):
         self.log.configure(state="normal"); self.log.insert("end", text.rstrip() + "\n"); self.log.see("end"); self.log.configure(state="disabled")
 
     def _show_message(self, text):
-        self.ax.clear(); self.ax.text(.5, .5, text, ha="center", va="center", transform=self.ax.transAxes, wrap=True)
-        self.ax.set_axis_off(); self.canvas.draw_idle()
+        self.fig.clear()
+        self.ax = self.fig.add_subplot(111)
+
+        self.ax.text(
+            0.5, 0.5, text,
+            ha="center",
+            va="center",
+            transform=self.ax.transAxes,
+            wrap=True,
+        )
+        self.ax.set_axis_off()
+        self.canvas.draw_idle()
 
     def _plot(self, field, x, title="Temperature field"):
-        self.ax.clear()
+        # Start with one clean plotting axes, removing old colorbars too.
+        self.fig.clear()
+        self.ax = self.fig.add_subplot(111)
+
         extent = (float(x[0]), float(x[-1]), 0.0, float(x[-1]))
-        image = self.ax.imshow(field, origin="lower", extent=extent, cmap="inferno", aspect="equal")
-        self.ax.set_title(title); self.ax.set_xlabel("x position"); self.ax.set_ylabel("y position")
+        image = self.ax.imshow(
+            field,
+            origin="lower",
+            extent=extent,
+            cmap="inferno",
+            aspect="equal",
+        )
+
+        self.ax.set_title(title)
+        self.ax.set_xlabel("x position")
+        self.ax.set_ylabel("y position")
+
         self.fig.colorbar(image, ax=self.ax, label="Temperature")
         self.canvas.draw_idle()
 
