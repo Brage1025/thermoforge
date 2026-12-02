@@ -1,22 +1,64 @@
 
-# Compiled objects
+# ============================================================
+# ThermoForge - Git ignore rules
+# ============================================================
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Python environments ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- PyInstaller ---
+build/
+dist/
+# Keep ThermoForge.spec tracked as build configuration.
+
+# --- C build artifacts ---
 *.o
+*.obj
+*.a
+*.lib
+*.dll
+*.pyd
+*.exe
 
-# Executables
-thermoforge
-tests/test_core
+# --- Simulation output ---
+# Generated CSV files, snapshots, and other simulation results.
+output/*
+!output/.gitkeep
+!output/README.md
 
-# Generated simulation results
-output/
-
-# Temporary files
+# --- Logs and temporary files ---
+*.log
 *.tmp
 *.bak
+*.swp
+*.swo
+*~
 
-# IDE configuration
-.vscode/
-.idea/
+# --- Environment and secrets ---
+.env
+.env.*
+!.env.example
 
-# Operating system files
-.DS_Store
+# --- Windows / macOS ---
 Thumbs.db
+Desktop.ini
+.DS_Store
+
+# --- IDEs ---
+.idea/
+*.code-workspace
+.vscode/
